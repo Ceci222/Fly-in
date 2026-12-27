@@ -127,4 +127,32 @@ class Simulation:
     
     def move_all_drones(self) -> int:  #nbr of turns the simulation took
         self.assign_paths_to_drones()
-        turn = 0  # 
+        turn = 0  # keeps track of turns it takes for the entire float to get to end zone
+        while len(self.drones) > 0:
+            turn += 1  # 1 turn one move 
+            moves: list[str]= []  #  keeps track of the moves the drones make in each turn
+            self.link_usage = {}  # keeps track of how many drones use a connection in each turn so link_is_free knows if there are more
+            # starts empty in each turn since the capacity of a connection depends of the turn and use_link_count fills it up
+            waiting_drones: list[Drone] = []
+            for drone in self.drones:
+                if drone.on_link_to_restricted_zone == True:
+                    moving_drone = self.try_move(drone)
+                    if moving_drone is not None:
+                        moves.append(moving_drone) 
+                else:
+                    waiting_drones.append(drone)
+            waiting_drones.sort(key=Drone.count_zone_left)  # organizes based on zones left till end, from min to max
+            for drone in waiting_drones:
+                moving_drone = self.try_move(drone)
+                if moving_drone is not None:
+                    moves.append(moving_drone) 
+            if len(moves) == 0:
+                raise ValueError(f"turn {turn}: no drone can move")
+
+            drones_still_flying: list[Drone] = []
+            for drone in self.drones:
+                if Drone.has_arrived(drone) == False:
+                    drones_still_flying.append(drone)
+            self.drones = drones_still_flying
+            print(" ".join(moves))
+        return turn

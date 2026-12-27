@@ -128,7 +128,8 @@ class Pathfinder:
 
         return (turns_cost, priority_cost)
 
-    def find_shortest_path(self, zn_usage: dict[str, int]) -> list[str] | None:
+    def find_shortest_path(self, zn_usage: dict[str, int], 
+                           avoid_direct: bool) -> list[str] | None:
         """Return the cheapest path from start to end, or None if none.
 
         Aim:
@@ -212,7 +213,11 @@ class Pathfinder:
                     continue  # next neighbor 'cause it's iterating the list of neighbors
                 if neighbor in known_zn_n_costs:  # for previous neighbors already in the dict
                     continue
-            
+                if (avoid_direct     
+                    and zone == self.start_hub_name
+                    and neighbor == self.end_hub_name):
+                    continue  
+
                 neighbor_turn_cost = self.calculate_turn_cost(neighbor)  # how much it'd cost to enter
                 neighbor_priority_cost = self.calculate_priority_cost(neighbor)
 
@@ -282,7 +287,7 @@ class Pathfinder:
         
         zn_usage: dict[str, int] = {}
         paths: list[list[str]] = []
-
+        avoid_direct = False
         max_searches = nb_drones
 
         nb_zones = len(self.zones)
@@ -291,11 +296,13 @@ class Pathfinder:
             max_searches = nb_zones
         
         for i in range(max_searches):
-            path = self.find_shortest_path(zn_usage)
+            path = self.find_shortest_path(zn_usage, avoid_direct)
             if path == None:
                 break
             elif path not in paths:
                 paths.append(path)
+            if len(path) == 2:
+                avoid_direct = True
             for zone in path[1:-1]:
                 if zone in zn_usage:
                     zn_usage[zone] = zn_usage[zone] + 1

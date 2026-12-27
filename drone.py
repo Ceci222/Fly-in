@@ -2,8 +2,8 @@ class Drone:
     def __init__(self, drone_id: int, path: list[str]) -> None:
         self.drone_id = drone_id
         self.path = path
-        self.path_index = 0
-        self.on_restricted_link = False
+        self.path_index = 0  # I which zone by index the drone is
+        self.on_link_to_restricted_zone = False
 
     def find_current_zone(self) -> str:
         zn_index = self.path_index
@@ -25,7 +25,7 @@ class Drone:
 
     def land_on_restricted_zone(self)-> None:
         self.path_index = self.path_index + 1
-        self.on_restricted_link = False
+        self.on_link_to_restricted_zone = False
     
     def has_arrived(self) -> bool:
         if self.find_current_zone() == self.path[-1]:
@@ -33,4 +33,4 @@ class Drone:
         return False
     
     def move_to_restricted_link(self) -> None:
-        self.on_restricted_link = True
+        self.on_link_to_restricted_zone = True

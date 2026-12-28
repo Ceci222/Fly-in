@@ -1,15 +1,40 @@
 from graph import Graph
 from pathfinder import Pathfinder
 from drone import Drone
-from models import Connection, ZoneType
+from models import Connection, ZoneType, Colors
+
+# Terminal codes (ANSI) for each map color: the text after the code
+# is printed in that color
+COLOR_CODES: dict[Colors, str] = {
+    Colors.BLACK: "\033[38;5;240m",  # dark gray, so it shows on black
+    Colors.BLUE: "\033[38;5;33m",
+    Colors.BROWN: "\033[38;5;130m",
+    Colors.CRIMSON: "\033[38;5;161m",
+    Colors.CYAN: "\033[38;5;51m",
+    Colors.DARKRED: "\033[38;5;124m",
+    Colors.GOLD: "\033[38;5;220m",
+    Colors.GREEN: "\033[38;5;34m",
+    Colors.LIME: "\033[38;5;118m",
+    Colors.MAGENTA: "\033[38;5;201m",
+    Colors.MAROON: "\033[38;5;125m",
+    Colors.ORANGE: "\033[38;5;208m",
+    Colors.PURPLE: "\033[38;5;93m",
+    Colors.RAINBOW: "\033[38;5;213m",  # pink, one color for the rainbow
+    Colors.RED: "\033[38;5;196m",
+    Colors.VIOLET: "\033[38;5;177m",
+    Colors.YELLOW: "\033[38;5;226m",
+    Colors.GRAY: "\033[38;5;250m",
+}
+RESET_COLOR = "\033[0m"  # back to the normal terminal color
 
 class Simulation:
     def __init__(self, graph: Graph, pathfinder: Pathfinder,
-                 nb_drones: int) -> None:
+                 nb_drones: int, visual: bool) -> None:
     
         self.graph = graph
         self.pathfinder = pathfinder
         self.nb_drones = nb_drones
+        self.visual = visual  # True if the user uses flag: --visual
         self.paths = pathfinder.find_paths(nb_drones)
         self.drones: list[Drone] = []  # The list will have the drone with its id and path
         self.zone_occupancy: dict[str, int] = {}  # zone name and nb of drones there
@@ -105,7 +130,7 @@ class Simulation:
             self.used_zone_capacity[target_zone] = self.used_zone_capacity[target_zone] - 1
             self.zone_occupancy[target_zone] = self.zone_occupancy[target_zone] + 1
             Drone.land_on_restricted_zone(drone)
-            return f"D{drone.drone_id}-{target_zone}"
+            return f"D{drone.drone_id}-{self.color_zone_name(target_zone)}"
         
         if not self.link_is_free(connection_name, capacity):
             return None
@@ -123,7 +148,30 @@ class Simulation:
         
         self.zone_occupancy[target_zone] = self.zone_occupancy[target_zone] + 1 # As the drone moves, space is no longer empty
         Drone.move_to_next_zone(drone)
-        return f"D{drone.drone_id}-{target_zone}"
+        return f"D{drone.drone_id}-{self.color_zone_name(target_zone)}"
+    
+    def color_zone_name(self, zone_name: str) -> str:
+        if self.visual is False:
+            return zone_name  # without --visual, no colors
+        zone_color = self.graph.zones[zone_name].color
+        if zone_color is None:
+            return zone_name
+        color_code = COLOR_CODES[zone_color]
+        return color_code + zone_name + RESET_COLOR
+    
+    def build_zone_state_line(self) -> str:
+        zone_states: list[str] = []
+        for zone_name in self.graph.zones:
+            drones_in_zone = self.zone_occupancy[zone_name]
+            if drones_in_zone > 0:
+                max_drones = self.graph.zones[zone_name].max_drones
+                painted_name = self.color_zone_name(zone_name)
+                if max_drones is None:
+                    zone_text = f"{painted_name} {drones_in_zone}"
+                else:
+                    zone_text = f"{painted_name} {drones_in_zone}/{max_drones}"
+                zone_states.append(zone_text)
+        return "  ".join(zone_states)
     
     def move_all_drones(self) -> int:  #nbr of turns the simulation took
         self.assign_paths_to_drones()
@@ -153,6 +201,11 @@ class Simulation:
             for drone in self.drones:
                 if Drone.has_arrived(drone) == False:
                     drones_still_flying.append(drone)
+
             self.drones = drones_still_flying
+            if self.visual is True:
+                print(f"turn: {turn}")
             print(" ".join(moves))
+            if self.visual is True:
+                print(self.build_zone_state_line())
         return turn

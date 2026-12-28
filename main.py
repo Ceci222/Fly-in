@@ -23,13 +23,15 @@ def main() -> None:
         graph = Graph(map.zones, map.connections,
                       map.start_hub_name, map.end_hub_name)
         pathfinder = Pathfinder(graph)
-        simulation = Simulation(graph, pathfinder, map.nb_drones)
+        simulation = Simulation(graph, pathfinder, map.nb_drones, visual)
         simulation.move_all_drones()
     except ValueError as e:
         print(f"{e}")
         sys.exit(1)
     except KeyboardInterrupt:
         print("Program has been interrupted by user")
+        sys.exit(1)
+    except BrokenPipeError:
         sys.exit(1)
 
 

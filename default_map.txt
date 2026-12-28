@@ -1,0 +1,12 @@
+# Default map for "make run": two paths, one priority and one restricted
+nb_drones: 4
+start_hub: start 0 0 [color=green]
+hub: gate 1 0 [color=yellow max_drones=2]
+hub: fast 2 1 [zone=priority color=blue]
+hub: slow 2 -1 [zone=restricted color=red]
+end_hub: goal 3 0 [color=orange]
+connection: start-gate [max_link_capacity=2]
+connection: gate-fast
+connection: gate-slow
+connection: fast-goal
+connection: slow-goal

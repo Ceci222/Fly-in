@@ -1,6 +1,6 @@
 PYTHON = python3
 MAIN = main.py
-MAP = maps/easy/01_linear_path.txt
+MAP = default_map.txt
 
 .PHONY: install run debug clean lint lint-strict
 
